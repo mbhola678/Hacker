@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberTerminal // Intelligence Suite by Harsh Mishra</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root{
+            --cyan:#0ffeef;
+            --cyan2:#00ffcc;
+            --orange:#ff9d4d;
+            --red:#ff3b30;
+            --panel-bg: rgba(6,15,17,0.6);
+            --grid-line: rgba(15,254,239,0.055);
+            --panel-w: 240px;
+            --edge-gap: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: radial-gradient(circle at center, #0a192f 0%, #020c1b 100%);
+            color: #64ffda;
+            font-family: 'JetBrains Mono', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background-image: linear-gradient(rgba(100, 255, 218, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(100, 255, 218, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* STAGE 0: INTRO SCREEN */
+        #intro-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #02090f;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 5000;
+            transition: transform 2s cubic-bezier(0.7, 0, 0.3, 1), opacity 1.5s ease;
+        }
+
+        .cyber-logo {
+            position: relative;
+            width: 95px;
+            height: 95px;
+            border: 2px solid #00ffcc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 25px #00ffcc;
+            margin-bottom: 20px;
+        }
+
+        .logo-text {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+
+        .ring {
+            position: absolute;
+            width: 115%;
+            height: 115%;
+            border: 2px dashed #00ffcc;
+            border-radius: 50%;
+            animation: spin 6s linear infinite;
+        }
+
+        @keyframes spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+
+        .greeting-text {
+            font-size: 2.2rem;
+            color: #fff;
+            text-shadow: 0 0 15px #00ffcc;
+            height: 45px;
+            letter-spacing: 3px;
+        }
+
+        .console-box {
+            margin-top: 15px;
+            width: 80%;
+            max-width: 520px;
+            height: 110px;
+            background: rgba(0, 25, 30, 0.8);
+            border: 1px solid rgba(0, 255, 204, 0.4);
+            padding: 10px;
+            font-size: 0.85rem;
+            color: #00ffaa;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .input-setup-box {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .input-setup-box input {
+            padding: 10px 16px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--cyan2);
+            color: var(--cyan2);
+            border-radius: 4px;
+            font-family: inherit;
+            outline: none;
+            letter-spacing: 2px;
+            font-size: 1rem;
+            width: 230px;
+        }
+
+        .input-setup-box button {
+            padding: 10px 18px;
+            background: var(--cyan2);
+            border: none;
+            color: #02090f;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            font-family: inherit;
+            letter-spacing: 1px;
+            transition: 0.3s ease;
+        }
+
+        .input-setup-box button:hover {
+            background: #fff;
+            box-shadow: 0 0 15px #fff;
+        }
+
+        .slowmo-zoom {
+            transform: scale(4.5);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* WORKSPACE STYLES */
+        .workspace {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+            max-width: 1100px;
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 1.5s ease, transform 1.5s ease;
+        }
+
+        .workspace.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .window {
+            flex: 1;
+            width: 100%;
+            background: rgba(10, 25, 47, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(100, 255, 218, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(100, 255, 218, 0.15);
+            border-radius: 12px;
+            overflow: hidden;
+            height: 440px;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.8s ease;
+            position: relative;
+        }
+
+        .window.frozen {
+            pointer-events: none;
+            filter: brightness(0.9);
+            border-color: rgba(0, 255, 136, 0.6);
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.25);
+        }
+
+        .win-header {
+            background: rgba(2, 12, 27, 0.9);
+            border-bottom: 1px solid rgba(100, 255, 218, 0.2);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .win-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #8892b0;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #64ffda;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #64ffda;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .win-buttons { display: flex; gap: 6px; }
+        .win-btn { width: 10px; height: 10px; border-radius: 50%; }
+        .btn-red { background-color: #ff5f56; }
+        .btn-yellow { background-color: #ffbd2e; }
+        .btn-green { background-color: #27c93f; }
+
+        .win-body {
+            padding: 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 15px;
+            position: relative;
+        }
+
+        .status-msg {
+            text-align: center;
+            font-size: 13px;
+            color: #64ffda;
+            letter-spacing: 1px;
+        }
+
+        .loader-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .loader-fill {
+            height: 100%;
+            width: 0%;
+            background: #64ffda;
+            box-shadow: 0 0 10px #64ffda;
+            transition: width 0.4s ease;
+        }
+
+        .field-group {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-group label {
+            font-size: 10px;
+            font-weight: 600;
+            color: #8892b0;
+            letter-spacing: 1.5px;
+        }
+
+        .display-box {
+            background: rgba(2, 12, 27, 0.8);
+            border: 1px solid rgba(100, 255, 218, 0.3);
+            border-radius: 6px;
+            padding: 10px;
+            color: #e6f1ff;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-align: center;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .grid-container {
+            display: none;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+        }
+
+        .grid-cell {
+            background: rgba(2, 12, 27, 0.9);
+            border: 1px solid rgba(100, 255, 218, 0.2);
+            border-radius: 4px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: #64ffda;
+            transition: all 0.2s ease;
+        }
+
+        .grid-cell.tick {
+            color: #00ff88;
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.3);
+        }
+
+        .success-badge {
+            display: none;
+            background: rgba(0, 255, 136, 0.15);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .transfer-channel {
+            width: 80px;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+
+        .pipeline {
+            width: 100%;
+            height: 2px;
+            background: rgba(100, 255, 218, 0.2);
+            position: relative;
+        }
+
+        .flying-file {
+            position: absolute;
+            top: -12px;
+            left: -30px;
+            background: #64ffda;
+            color: #020c1b;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 4px;
+            box-shadow: 0 0 12px #64ffda;
+            opacity: 0;
+            white-space: nowrap;
+        }
+
+        @keyframes flyRight {
+            0% { left: -20px; opacity: 0; transform: scale(0.8); }
+            20% { opacity: 1; transform: scale(1); }
+            80% { opacity: 1; transform: scale(1); }
+            100% { left: 80px; opacity: 0; transform: scale(0.8); }
+        }
+
+        .transfer-speed { font-size: 10px; color: #ffbd2e; letter-spacing: 1px; opacity: 0; }
+
+        #node2 { display: none; }
+
+        .receiver-console {
+            background: rgba(2, 12, 27, 0.95);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 6px;
+            height: 100%;
+            padding: 12px;
+            font-size: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            color: #00f0ff;
+        }
+
+        .log-entry {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .log-entry.success { color: #00ff88; }
+        .log-entry.warn { color: #ffbd2e; }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .fade-out {
+            opacity: 0 !important;
+            transform: scale(0.9) !important;
+            pointer-events: none !important;
+            width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+
+        .transfer-banner {
+            position: fixed;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(0, 255, 136, 0.95);
+            color: #020c1b;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 2px;
+            box-shadow: 0 0 35px rgba(0, 255, 136, 0.6);
+            z-index: 999;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .transfer-banner.show { transform: translateX(-50%) translateY(0); }
+
+        .window.expanded {
+            max-width: 850px;
+            height: 520px;
+            border-color: #00ff88;
+            box-shadow: 0 0 45px rgba(0, 255, 136, 0.3);
+        }
+
+        .location-alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: rgba(2, 12, 27, 0.95);
+            border: 2px solid var(--cyan);
+            box-shadow: 0 0 40px var(--cyan);
+            border-radius: 12px;
+            padding: 24px 36px;
+            text-align: center;
+            z-index: 2000;
+            display: none;
+            opacity: 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .location-alert.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            animation: alertPop 0.5s ease forwards;
+        }
+
+        @keyframes alertPop { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+        .alert-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            color: var(--cyan);
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px var(--cyan);
+        }
+
+        .radar-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(15, 254, 239, 0.2);
+            border-top: 3px solid var(--cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        #globeStage {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        /* GLOBE HUD */
+        #stage{ position:relative; width:100%; height:100vh; min-height:480px; background: radial-gradient(ellipse at 50% 38%, rgba(15,254,239,0.06), rgba(0,0,0,0) 62%), radial-gradient(ellipse at 50% 100%, rgba(255,157,77,0.03), rgba(0,0,0,0) 55%), #030608; overflow:hidden; }
+        #grid{ position:absolute; inset:-2px; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size:38px 38px; animation: gridDrift 16s linear infinite; mask-image: radial-gradient(ellipse at 50% 50%, black 50%, transparent 92%); }
+        @keyframes gridDrift{ 0%{background-position:0 0;} 100%{background-position:38px 38px;} }
+        #vignette{ position:absolute; inset:0; background: radial-gradient(ellipse at 50% 50%, transparent 38%, rgba(0,0,0,0.9) 100%); pointer-events:none; }
+        #noise{ position:absolute; inset:0; opacity:.045; mix-blend-mode:overlay; pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+        #scanline{ position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg, transparent, rgba(15,254,239,0.55), transparent); top:0; opacity:.55; pointer-events:none; animation: scan 4.2s linear infinite; }
+        @keyframes scan{ 0%{top:-2%;} 100%{top:102%;} }
+        .glow-cyan{ text-shadow: 0 0 6px rgba(15,254,239,.9), 0 0 20px rgba(15,254,239,.5); }
+        .glow-border{ box-shadow: 0 0 14px rgba(15,254,239,.22), inset 0 0 24px rgba(15,254,239,.06); }
+        .corner{ position:absolute; width:12px; height:12px; border-color:var(--cyan); animation:cornerPulse 3s ease-in-out infinite; }
+        .corner.tl{ top:-1px; left:-1px; border-top:2px solid; border-left:2px solid; }
+        .corner.tr{ top:-1px; right:-1px; border-top:2px solid; border-right:2px solid; }
+        .corner.bl{ bottom:-1px; left:-1px; border-bottom:2px solid; border-left:2px solid; }
+        .corner.br{ bottom:-1px; right:-1px; border-bottom:2px solid; border-right:2px solid; }
+        @keyframes cornerPulse{ 0%,100%{opacity:.6;} 50%{opacity:1;} }
+        #topbar{ position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:10px clamp(12px,3vw,22px); font-size:11px; letter-spacing:2px; color: rgba(15,254,239,.65); border-bottom:1px solid rgba(15,254,239,.15); background:linear-gradient(180deg, rgba(3,8,10,.55), transparent); z-index:30; }
+        #topbar span:nth-child(2){ font-family:'Orbitron',sans-serif; letter-spacing:3px; color:var(--cyan2); }
+        .side-panel{ position:absolute; top:50px; bottom:50px; width:var(--panel-w); background:var(--panel-bg); backdrop-filter: blur(7px); -webkit-backdrop-filter:blur(7px); border:1px solid rgba(15,254,239,.25); padding:12px 13px; font-size:10.5px; line-height:1.6; overflow:hidden; z-index:15; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+        #panel-left{ left:var(--edge-gap); }
+        #panel-right{ right:var(--edge-gap); }
+        .panel-title{ font-family:'Orbitron',sans-serif; font-size:11px; letter-spacing:3px; color:var(--cyan2); margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid rgba(15,254,239,.15); }
+        .panel-row{ display:flex; justify-content:space-between; color:rgba(200,255,250,.7); padding:1.5px 0; }
+        .panel-row span:last-child{ color:var(--cyan); font-weight:600; }
+        .code-line{ color:rgba(15,254,239,.32); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .divider{ border-top:1px dashed rgba(15,254,239,.18); margin:7px 0; }
+        .flicker{ animation:flicker 2.6s infinite steps(20); }
+        @keyframes flicker{ 0%,100%{opacity:1;} 42%{opacity:.4;} 45%{opacity:1;} 78%{opacity:.5;} 80%{opacity:1;} }
+        #sceneArea{ position:absolute; top:50px; bottom:50px; left:calc(var(--panel-w) + var(--edge-gap) * 2); right:calc(var(--panel-w) + var(--edge-gap) * 2); }
+        .scene{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+        #numberBox{ font-family:'Orbitron',sans-serif; font-weight:800; font-size:clamp(22px,5.2vw,58px); letter-spacing:clamp(2px,1vw,6px); padding:clamp(14px,3vw,22px) clamp(20px,5vw,40px); position:relative; border:1px solid var(--cyan); background:rgba(6,20,20,.42); max-width:92%; }
+        #findingBox{ position:absolute; left:clamp(14px,4vw,26px); bottom:clamp(56px,10vh,70px); z-index:25; border:1px solid var(--cyan); padding:9px 15px; font-size:clamp(10px,2.4vw,12px); background:rgba(6,14,16,.62); letter-spacing:2px; max-width:min(260px,60vw); }
+        .caret{ display:inline-block; width:8px; height:13px; background:var(--cyan); margin-left:4px; animation:blink 1s steps(1) infinite; vertical-align:middle;}
+        #globeWrap{ position:relative; width:min(58vh,52vw,420px); height:min(58vh,52vw,420px); perspective:900px; }
+        #globeCore{ position:absolute; inset:8%; border-radius:50%; border:1px solid rgba(15,254,239,.5); background: radial-gradient(circle at 35% 30%, rgba(15,254,239,.14), rgba(0,0,0,0) 62%); box-shadow: 0 0 46px rgba(15,254,239,.28), inset 0 0 46px rgba(15,254,239,.16); }
+        .lat-ring{ position:absolute; left:50%; top:50%; border:1px solid rgba(15,254,239,.32); border-radius:50%; transform:translate(-50%,-50%); }
+        #globeSpin{ position:absolute; inset:0; animation: spin 9s linear infinite; }
+        .orbit-ring{ position:absolute; inset:0; border-radius:50%; }
+        .orbit-digit{ position:absolute; font-size:9px; color:rgba(15,254,239,.7); transform-origin:0 0; }
+        #indiaGlow{ position:absolute; width:16px; height:16px; border-radius:50%; background:var(--orange); box-shadow:0 0 16px 6px rgba(255,157,77,.7); left:63%; top:37%; opacity:0; }
+        #indiaLabel{ position:absolute; left:66%; top:34%; font-size:10px; color:var(--orange); opacity:0; letter-spacing:2px; font-family:'Orbitron',sans-serif; }
+        #radarWrap{ position:relative; width:min(50vh,46vw,360px); height:min(50vh,46vw,360px); }
+        #radarCircle{ position:absolute; inset:0; border-radius:50%; border:1px solid rgba(15,254,239,.4); background: repeating-radial-gradient(circle, rgba(15,254,239,.05) 0 1px, transparent 1px 34px); }
+        #radarSweep{ position:absolute; inset:0; border-radius:50%; overflow:hidden; }
+        #radarSweep::after{ content:''; position:absolute; left:50%; top:50%; width:50%; height:2px; background:linear-gradient(90deg, rgba(15,254,239,.9), transparent); transform-origin:left center; animation: sweep 2.6s linear infinite; }
+        @keyframes sweep{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+        #targetArrow{ position:absolute; left:50%; top:-40px; transform:translateX(-50%); width:0; height:0; border-left:9px solid transparent; border-right:9px solid transparent; border-top:22px solid var(--red); filter: drop-shadow(0 0 10px rgba(255,59,48,.8)); }
+        #villageTag{ position:absolute; bottom:-42px; left:50%; transform:translateX(-50%); font-family:'Orbitron',sans-serif; font-size:clamp(11px,2.6vw,13px); letter-spacing:3px; color:var(--orange); text-shadow:0 0 10px rgba(255,157,77,.8); white-space:nowrap; opacity:0; }
+        #dossier{ width:min(580px,94vw); max-height:92%; overflow:auto; background:rgba(4,10,12,.86); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); border:1px solid var(--cyan); position:relative; padding:0; transform:scale(.85); opacity:0; }
+        #dossierHeader{ font-family:'Orbitron',sans-serif; font-weight:700; letter-spacing:4px; font-size:clamp(11px,2.6vw,13px); background:linear-gradient(90deg, rgba(15,254,239,.25), rgba(15,254,239,.02)); padding:10px 16px; border-bottom:1px solid rgba(15,254,239,.4); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; }
+        #dossierBody{ display:flex; gap:14px; padding:16px 18px; flex-wrap:wrap; }
+        .dossier-row{ font-size:clamp(11px,2.6vw,12px); display:flex; gap:8px; opacity:0; transform:translateX(-8px); width:100%; border-bottom: 1px dashed rgba(15,254,239,0.15); padding-bottom: 4px; }
+        .dossier-row .k{ width:120px; color:rgba(15,254,239,.7); flex-shrink:0; font-weight: bold; }
+        .dossier-row .v{ color:#fff; word-break:break-word; }
+        #dossierFields{ flex:1 1 240px; min-width:0; }
+        #pdfCol{ width:96px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:8px; margin:0 auto; }
+        #actionRow{ display:flex; gap:10px; margin:0 18px 16px; flex-wrap:wrap; }
+        #ejectBtn, #pdfBtn{ flex:1; min-width:120px; padding:8px; text-align:center; letter-spacing:2.5px; font-size:11px; font-family:'Orbitron',sans-serif; cursor:pointer; background:transparent; }
+        #ejectBtn{ border:1px solid var(--red); color:var(--red); animation: eject 1s ease-in-out infinite; }
+        #pdfBtn{ border:1px solid var(--cyan); color:var(--cyan); transition:background .2s ease; }
+        #pdfBtn:hover{ background:rgba(15,254,239,.12); }
+        @keyframes eject{ 0%,100%{ box-shadow:0 0 0 rgba(255,59,48,0);} 50%{ box-shadow:0 0 16px rgba(255,59,48,.7);} }
+        #profileCard{ flex:0 0 108px; display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 8px; border:1px solid rgba(15,254,239,.3); background:rgba(15,254,239,.03); }
+        #profileAvatar{ width:64px; height:64px; border-radius:50%; border:1px solid var(--cyan); display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 40% 30%, rgba(15,254,239,.14), rgba(0,0,0,0) 70%); box-shadow:0 0 14px rgba(15,254,239,.3), inset 0 0 12px rgba(15,254,239,.15); }
+        #profileName{ font-size:10.5px; letter-spacing:1px; color:#fff; text-align:center; word-break:break-word; }
+        #profileSub{ font-size:9px; color:rgba(15,254,239,.55); letter-spacing:1px; text-align:center; }
+        .footer-tag { font-size: 9px; color: var(--orange); text-align: center; width: 100%; margin-top: 5px; letter-spacing: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+
+    <!-- STAGE 0: INTRO SCREEN -->
+    <div id="intro-screen">
+        <div class="cyber-logo">
+            <span class="logo-text">X</span>
+            <div class="ring"></div>
+        </div>
+        
+        <h1 class="greeting-text" id="typewriter"></h1>
+        <div class="console-box" id="console-box"></div>
+
+        <div class="input-setup-box" id="inputSetup">
+            <input type="text" id="userMobileInput" value="+91 " maxlength="15">
+            <button id="btnLaunch" onclick="confirmAndStart()">LAUNCH SCAN</button>
+        </div>
+    </div>
+
+    <div id="transferBanner" class="transfer-banner">
+        ⚡ DATA TRANSFER SUCCESSFULLY COMPLETED!
+    </div>
+
+    <div id="locationAlert" class="location-alert">
+        <div class="radar-spinner"></div>
+        <div class="alert-text">FETCHING REALTIME DATA FROM API...</div>
+    </div>
+
+    <!-- STAGE 1 & 2: DUAL TERMINAL WORKSPACE -->
+    <div class="workspace" id="workspace">
+        
+        <div class="window" id="node1">
+            <div class="win-header">
+                <div class="win-title">
+                    <span class="status-dot"></span>
+                    TERMINAL // NODE_SECURE_v2.4
+                </div>
+                <div class="win-buttons">
+                    <span class="win-btn btn-red"></span>
+                    <span class="win-btn btn-yellow"></span>
+                    <span class="win-btn btn-green"></span>
+                </div>
+            </div>
+            <div class="win-body">
+                <div id="statusContainer">
+                    <div id="statusText" class="status-msg">Finding mobile number details...</div>
+                    <div class="loader-bar"><div id="loaderFill" class="loader-fill"></div></div>
+                </div>
+
+                <div class="field-group" id="targetGroup">
+                    <label>Target Mobile Number</label>
+                    <div class="display-box" id="senderTargetBox">+91 </div>
+                </div>
+
+                <div class="grid-container" id="matrixGrid"></div>
+
+                <div class="success-badge" id="successBadge">✓ DECRYPTION COMPLETE</div>
+            </div>
+        </div>
+
+        <div class="transfer-channel" id="pipelineChannel">
+            <div class="pipeline">
+                <div id="flyingFile" class="flying-file">📁 data_pack.enc</div>
+            </div>
+            <div id="speedTag" class="transfer-speed">104 MB/s</div>
+        </div>
+
+        <div class="window" id="node2">
+            <div class="win-header">
+                <div class="win-title">
+                    <span class="status-dot" style="background:#00f0ff; box-shadow:0 0 8px #00f0ff;"></span>
+                    NODE_02 // RECEIVING_NODE
+                </div>
+                <div class="win-buttons">
+                    <span class="win-btn btn-red"></span>
+                    <span class="win-btn btn-yellow"></span>
+                    <span class="win-btn btn-green"></span>
+                </div>
+            </div>
+            <div class="win-body" style="justify-content: flex-start;">
+                <div class="receiver-console" id="receiverConsole">
+                    <div class="log-entry warn">[SYSTEM] Awaiting Node_01 Payload Stream...</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- STAGE 3 & 4: GLOBE STACK & DOSSIER -->
+    <div id="globeStage">
+        <div id="stage">
+            <div id="grid"></div>
+            <div id="scanline"></div>
+
+            <div id="topbar">
+                <span>SYS://TRACE.NET <span class="flicker">// ONLINE</span></span>
+                <span id="clock">00:00:00</span>
+                <span>POWERED BY HARSH MISHRA</span>
+            </div>
+
+            <div id="panel-left" class="side-panel glow-border">
+                <div class="corner tl"></div><div class="corner bl"></div>
+                <div class="panel-title"><span>PROCESS</span><span class="flicker">●REC</span></div>
+                <div class="panel-row"><span>PID</span><span>0x4F2A</span></div>
+                <div class="panel-row"><span>THREAD</span><span>ACTIVE</span></div>
+                <div class="panel-row"><span>ENCRYPT</span><span>AES-256</span></div>
+                <div class="divider"></div>
+                <div class="panel-title"><span>DOSSIER</span><span id="dossierPct">100%</span></div>
+                <div class="code-line">API MATCH FOUND...</div>
+                <div class="code-line">SELECT * FROM bronx_db;</div>
+                <div class="code-line">route.push(target.data)</div>
+                <div class="divider"></div>
+                <div class="panel-row"><span>NODES</span><span id="nodesVal">128</span></div>
+                <div class="panel-row"><span>PING</span><span id="pingVal">14ms</span></div>
+            </div>
+
+            <div id="panel-right" class="side-panel glow-border">
+                <div class="corner tr"></div><div class="corner br"></div>
+                <div class="panel-title"><span>TELEMETRY</span><span class="flicker">●LIVE</span></div>
+                <div class="panel-row"><span>LAT</span><span id="latVal">25.4358</span></div>
+                <div class="panel-row"><span>LON</span><span id="lonVal">81.8463</span></div>
+                <div class="panel-row"><span>ALT</span><span>0560M</span></div>
+                <div class="divider"></div>
+                <div class="panel-title"><span>LOCATION</span></div>
+                <div class="panel-row"><span>COUNTRY</span><span id="countryVal">INDIA</span></div>
+                <div class="panel-row"><span>STATE</span><span id="stateVal">N/A</span></div>
+                <div class="panel-row"><span>DISTRICT</span><span id="districtVal">N/A</span></div>
+                <div class="panel-row"><span>CITY</span><span id="cityVal">N/A</span></div>
+            </div>
+
+            <div id="sceneArea">
+                <div class="scene" id="scene1">
+                    <div id="numberBox" class="glow-cyan glow-border">
+                        <span id="scrambleNum">TARGET_ID</span>
+                    </div>
+                </div>
+                <div id="findingBox" class="glow-cyan">
+                    FINDING DATABASE<br>THIS NUMBER<span class="caret"></span>
+                </div>
+
+                <div class="scene" id="scene2" style="opacity:0;">
+                    <div id="globeWrap">
+                        <div id="globeCore"></div>
+                        <div id="globeSpin">
+                            <div class="lat-ring" style="width:92%;height:92%;"></div>
+                            <div class="lat-ring" style="width:70%;height:92%;"></div>
+                            <div class="lat-ring" style="width:40%;height:92%;"></div>
+                        </div>
+                        <div id="indiaGlow"></div>
+                        <div id="indiaLabel">INDIA</div>
+                        <div class="orbit-ring" id="orbitA"></div>
+                        <div class="orbit-ring" id="orbitB"></div>
+                    </div>
+                </div>
+
+                <div class="scene" id="scene3" style="opacity:0;">
+                    <div id="radarWrap">
+                        <div id="radarCircle"></div>
+                        <div id="radarSweep"></div>
+                        <div id="targetArrow"></div>
+                        <div id="villageTag">ADDRESS MATCHED</div>
+                    </div>
+                </div>
+
+                <div class="scene" id="scene4" style="opacity:0;">
+                    <div id="dossier" class="glow-border">
+                        <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+                        <div id="dossierHeader">
+                            <span>[ COMPLETE DOSSIER ]</span>
+                            <span class="flicker" style="font-size:10px;color:var(--orange);">VERIFIED DATA</span>
+                        </div>
+                        <div id="dossierBody">
+                            <div id="profileCard">
+                                <div id="profileAvatar">
+                                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0ffeef" stroke-width="1.3">
+                                        <circle cx="12" cy="8" r="4"/>
+                                        <path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+                                    </svg>
+                                </div>
+                                <div id="profileName">FETCHING...</div>
+                                <div id="profileSub">PROFILE MATCH</div>
+                            </div>
+                            <div id="dossierFields"></div>
+                            <div id="pdfCol">
+                                <svg width="58" height="58" viewBox="0 0 58 58">
+                                    <circle cx="29" cy="29" r="24" fill="none" stroke="rgba(15,254,239,.15)" stroke-width="4"/>
+                                    <circle id="progressRing" cx="29" cy="29" r="24" fill="none" stroke="#0ffeef" stroke-width="4" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8" transform="rotate(-90 29 29)"/>
+                                    <text id="progressText" x="29" y="33" text-anchor="middle" font-size="11" fill="#fff" font-family="Orbitron">100%</text>
+                                </svg>
+                            </div>
+                        </div>
+                        <div id="actionRow">
+                            <button id="pdfBtn" onclick="TraceHUD.downloadPDF()">⬇ DOWNLOAD PDF</button>
+                            <div id="ejectBtn">◁ EJECTION</div>
+                        </div>
+                        <div class="footer-tag">POWERED BY HARSH MISHRA</div>
+                    </div>
+                </div>
+            </div>
+            <div id="vignette"></div>
+            <div id="noise"></div>
+        </div>
+    </div>
+
+    <script>
+        // STORE RAW DATA PRIVATELY FROM API
+        const TARGET_DATA = {
+            mobile: "N/A",
+            cleanMobile: "N/A",
+            name: "NOT FOUND",
+            fname: "NOT FOUND",
+            circle: "NOT FOUND",
+            alt: "NOT FOUND",
+            id: "NOT FOUND",
+            email: "NOT FOUND",
+            address: "NOT FOUND",
+            state: "N/A",
+            city: "N/A",
+            country: "INDIA",
+            dossier: []
+        };
+
+        // Address Parsing Helper
+        function parseAddress(addr) {
+            if(!addr || addr === "N/A") return;
+            const lower = addr.toLowerCase();
+
+            if(lower.includes("uttar pradesh") || lower.includes("up")) TARGET_DATA.state = "Uttar Pradesh";
+            else if(lower.includes("maharashtra")) TARGET_DATA.state = "Maharashtra";
+            else if(lower.includes("delhi")) TARGET_DATA.state = "Delhi";
+            else if(lower.includes("bihar")) TARGET_DATA.state = "Bihar";
+
+            if(lower.includes("allahabad") || lower.includes("prayagraj")) TARGET_DATA.city = "Allahabad";
+            else if(lower.includes("pune")) TARGET_DATA.city = "Pune";
+            else if(lower.includes("lucknow")) TARGET_DATA.city = "Lucknow";
+            else if(lower.includes("karchhana")) TARGET_DATA.city = "Karchhana";
+        }
+
+        // ARRAY ASSEMBLY OF DYNAMIC API DATA
+        function updateDynamicDossier() {
+            TARGET_DATA.dossier = [
+                { label:"TARGET NAME", value: TARGET_DATA.name },
+                { label:"FATHER NAME", value: TARGET_DATA.fname },
+                { label:"PRIMARY MOBILE", value: TARGET_DATA.mobile },
+                { label:"ALT MOBILE", value: TARGET_DATA.alt },
+                { label:"EMAIL ADDRESS", value: TARGET_DATA.email },
+                { label:"GOVT ID / CNIC", value: TARGET_DATA.id },
+                { label:"TELECOM CIRCLE", value: TARGET_DATA.circle },
+                { label:"STATE", value: TARGET_DATA.state },
+                { label:"DISTRICT / CITY", value: TARGET_DATA.city },
+                { label:"FULL ADDRESS", value: TARGET_DATA.address }
+            ];
+        }
+
+        const userMobileInput = document.getElementById('userMobileInput');
+        userMobileInput.addEventListener('input', function() {
+            if (!this.value.startsWith("+91 ")) {
+                this.value = "+91 " + this.value.replace(/^\+?9?1?\s*/, '');
+            }
+        });
+
+        userMobileInput.addEventListener('keydown', function(e) {
+            if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= 4) {
+                e.preventDefault();
+            }
+        });
+
+        const typewriter = document.getElementById('typewriter');
+        const consoleBox = document.getElementById('console-box');
+        const introScreen = document.getElementById('intro-screen');
+        const workspace = document.getElementById('workspace');
+        const inputSetup = document.getElementById('inputSetup');
+
+        const chars = "0123456789ABCDEFXYZ@#";
+        const gridCols = 8;
+        const gridRows = 3; 
+        const gridContainer = document.getElementById('matrixGrid');
+        const loaderFill = document.getElementById('loaderFill');
+        const receiverConsole = document.getElementById('receiverConsole');
+        const flyingFile = document.getElementById('flyingFile');
+        const speedTag = document.getElementById('speedTag');
+        const node1 = document.getElementById('node1');
+        const node2 = document.getElementById('node2');
+        const pipelineChannel = document.getElementById('pipelineChannel');
+        const transferBanner = document.getElementById('transferBanner');
+        const locationAlert = document.getElementById('locationAlert');
+        const globeStage = document.getElementById('globeStage');
+        let shuffleInterval = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            runTypewriter();
+        });
+
+        function runTypewriter() {
+            const text = "HI DUD...";
+            let index = 0;
+            const typeInterval = setInterval(() => {
+                typewriter.textContent += text[index];
+                index++;
+                if (index >= text.length) {
+                    clearInterval(typeInterval);
+                    setTimeout(() => {
+                        consoleBox.style.opacity = "1";
+                        runConsoleLogs();
+                    }, 400);
+                }
+            }, 180);
+        }
+
+        function runConsoleLogs() {
+            const scripts = [
+                "> Initializing CyberTerminal Kernel...",
+                "> System Engine: POWERED BY HARSH MISHRA",
+                "> Target Payload Handler: READY.",
+                "> Enter exact 10-digit mobile number to fetch Bronx API records."
+            ];
+
+            let lineNum = 0;
+            const scriptInterval = setInterval(() => {
+                const line = document.createElement('div');
+                line.textContent = scripts[lineNum];
+                consoleBox.appendChild(line);
+                lineNum++;
+
+                if (lineNum >= scripts.length) {
+                    clearInterval(scriptInterval);
+                    setTimeout(() => {
+                        inputSetup.style.opacity = "1";
+                    }, 300);
+                }
+            }, 500);
+        }
+
+        // SILENT API FETCH & PRIVATE STORAGE
+        async function fetchBronxApiData(phoneNumber) {
+            const btn = document.getElementById('btnLaunch');
+            btn.innerText = "FETCHING API...";
+            btn.disabled = true;
+
+            const targetApiUrl = `https://bronx-web-api.onrender.com/api/key-bronx/number?key=HAR_SH&num=${phoneNumber}`;
+            const proxyUrl = `https://corsproxy.io/?` + encodeURIComponent(targetApiUrl);
+
+            let data = null;
+
+            try {
+                let response = await fetch(targetApiUrl);
+                if (!response.ok) {
+                   response = await fetch(proxyUrl);
+                }
+                data = await response.json();
+            } catch (err) {
+                console.warn("Direct API call error, retrying via CORS proxy...", err);
+                try {
+                    let response = await fetch(proxyUrl);
+                    data = await response.json();
+                } catch(e) {
+                    console.error("CORS Proxy error:", e);
+                }
+            }
+
+            // STORE ALL DATA SILENTLY IN TARGET_DATA
+            if (data && data.results && data.results.length > 0) {
+                const item = data.results[0];
+                TARGET_DATA.name = item.name || "N/A";
+                TARGET_DATA.fname = item.fname || "N/A";
+                TARGET_DATA.address = item.address || "N/A";
+                TARGET_DATA.circle = item.circle || "N/A";
+                TARGET_DATA.alt = item.alt || "N/A";
+                TARGET_DATA.id = item.id || "N/A";
+                TARGET_DATA.email = item.email || "N/A";
+                TARGET_DATA.mobile = item.mobile || phoneNumber;
+                TARGET_DATA.cleanMobile = phoneNumber;
+
+                parseAddress(item.address);
+            } else {
+                TARGET_DATA.mobile = phoneNumber;
+                TARGET_DATA.cleanMobile = phoneNumber;
+            }
+
+            btn.innerText = "LAUNCH SCAN";
+            btn.disabled = false;
+            updateDynamicDossier();
+        }
+
+        // 10-DIGIT NUMBER CHECK & ANIMATION TRIGGER
+        async function confirmAndStart() {
+            const userNum = userMobileInput.value.trim();
+            const rawDigits = userNum.substring(4).replace(/[^0-9]/g, '');
+
+            if (rawDigits.length !== 10) {
+                alert("ERROR: PLEASE ENTER AN EXACT 10-DIGIT MOBILE NUMBER!");
+                return;
+            }
+
+            // Fetch API Silently
+            await fetchBronxApiData(rawDigits);
+
+            document.getElementById('senderTargetBox').innerText = "+91 " + rawDigits;
+            document.getElementById('scrambleNum').innerText = rawDigits;
+
+            introScreen.classList.add('slowmo-zoom');
+            
+            setTimeout(() => {
+                introScreen.style.display = 'none';
+                workspace.classList.add('active');
+                startWorkspacePipeline();
+            }, 1200);
+        }
+
+        function logToReceiver(msg, type = '') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerText = `> ${msg}`;
+            receiverConsole.appendChild(entry);
+            receiverConsole.scrollTop = receiverConsole.scrollHeight;
+        }
+
+        function initGrid() {
+            gridContainer.innerHTML = '';
+            for (let r = 0; r < gridRows; r++) {
+                for (let c = 0; c < gridCols; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.id = `cell-${r}-${c}`;
+                    cell.innerText = chars[Math.floor(Math.random() * chars.length)];
+                    gridContainer.appendChild(cell);
+                }
+            }
+        }
+        initGrid();
+
+        function startWorkspacePipeline() {
+            setTimeout(() => { loaderFill.style.width = '40%'; }, 500);
+
+            setTimeout(() => {
+                loaderFill.style.width = '75%';
+                document.getElementById('statusText').innerText = "Decrypting Satellite Payload...";
+                document.getElementById('targetGroup').style.display = 'flex';
+            }, 2000);
+
+            setTimeout(() => {
+                loaderFill.style.width = '100%';
+                document.getElementById('statusContainer').style.display = 'none';
+                document.getElementById('matrixGrid').style.display = 'grid';
+                
+                shuffleInterval = setInterval(() => {
+                    for (let r = 0; r < gridRows; r++) {
+                        for (let c = 0; c < gridCols; c++) {
+                            const cell = document.getElementById(`cell-${r}-${c}`);
+                            if (r === 2) cell.innerText = "×";
+                            else cell.innerText = chars[Math.floor(Math.random() * chars.length)];
+                        }
+                    }
+                }, 80);
+            }, 4000);
+
+            setTimeout(() => {
+                clearInterval(shuffleInterval);
+                let colIndex = 0;
+                function changeToTick() {
+                    if (colIndex < gridCols) {
+                        const cell = document.getElementById(`cell-2-${colIndex}`);
+                        cell.innerText = "✓";
+                        cell.classList.add('tick');
+                        colIndex++;
+                        setTimeout(changeToTick, 300);
+                    } else {
+                        document.getElementById('successBadge').style.display = 'block';
+                        setTimeout(() => {
+                            node1.classList.add('frozen');
+                            revealAndStartTransfer();
+                        }, 1200);
+                    }
+                }
+                changeToTick();
+            }, 7000);
+        }
+
+        function revealAndStartTransfer() {
+            pipelineChannel.style.display = 'flex';
+            node2.style.display = 'flex';
+
+            logToReceiver("HANDSHAKE ESTABLISHED WITH NODE_01", "warn");
+            logToReceiver(`TARGET PAYLOAD ENCRYPTED KEY: LOCK_${TARGET_DATA.cleanMobile}`, "warn");
+            logToReceiver("EXTRACTING DECRYPTED PAYLOADS...", "warn");
+            speedTag.style.opacity = "1";
+
+            const fakeFiles = [
+                `📱 record_${TARGET_DATA.cleanMobile}.json`,
+                "📍 address_telemetry.gps",
+                "👤 identity_credentials.bin",
+                "🔑 harsh_mishra_key.pem"
+            ];
+
+            let fileIndex = 0;
+            function sendNextFile() {
+                if (fileIndex < fakeFiles.length) {
+                    const fileName = fakeFiles[fileIndex];
+                    flyingFile.innerText = fileName;
+                    flyingFile.style.animation = 'none';
+                    flyingFile.offsetHeight;
+                    flyingFile.style.animation = 'flyRight 1.3s ease-in-out forwards';
+
+                    setTimeout(() => {
+                        logToReceiver(`RECEIVED: ${fileName}`, "success");
+                    }, 1000);
+
+                    fileIndex++;
+                    setTimeout(sendNextFile, 1800);
+                } else {
+                    setTimeout(finishTransferAndExpand, 1200);
+                }
+            }
+            sendNextFile();
+        }
+
+        function finishTransferAndExpand() {
+            transferBanner.classList.add('show');
+            node1.classList.add('fade-out');
+            pipelineChannel.classList.add('fade-out');
+
+            setTimeout(() => {
+                node1.style.display = 'none';
+                pipelineChannel.style.display = 'none';
+                node2.classList.add('expanded');
+                logToReceiver("==========================================", "warn");
+                logToReceiver("DATA STREAM DECRYPTED & SYNCED!", "success");
+                logToReceiver("SYSTEM POWERED BY HARSH MISHRA", "success");
+                logToReceiver("==========================================", "warn");
+
+                setTimeout(triggerLocationIdentifyProcess, 2500);
+            }, 800);
+        }
+
+        function triggerLocationIdentifyProcess() {
+            transferBanner.classList.remove('show');
+            locationAlert.classList.add('active');
+
+            setTimeout(() => {
+                locationAlert.classList.remove('active');
+                workspace.style.transition = 'opacity 1s ease';
+                workspace.style.opacity = '0';
+
+                setTimeout(() => {
+                    workspace.style.display = 'none';
+                    globeStage.style.display = 'block';
+                    setTimeout(() => {
+                        globeStage.style.opacity = '1';
+                        initGlobeTimeline();
+                    }, 100);
+                }, 1000);
+            }, 3500);
+        }
+
+        // SHOW DATA ONLY AT THE FINAL SCREEN (DOSSIER & TELEMETRY)
+        const TraceHUD = (function(){
+            function renderStaticFields(){
+                // Fill Telemetry Data dynamically from API
+                document.getElementById('stateVal').textContent = TARGET_DATA.state;
+                document.getElementById('districtVal').textContent = TARGET_DATA.city;
+                document.getElementById('cityVal').textContent = TARGET_DATA.city;
+                document.getElementById('villageTag').textContent = 'ADDR: ' + (TARGET_DATA.address.length > 35 ? TARGET_DATA.address.substring(0, 35) + '...' : TARGET_DATA.address);
+                document.getElementById('profileName').textContent = TARGET_DATA.name;
+                document.getElementById('scrambleNum').textContent = TARGET_DATA.cleanMobile;
+            }
+            function renderDossier(){
+                const wrap = document.getElementById('dossierFields');
+                wrap.innerHTML = '';
+                (TARGET_DATA.dossier || []).forEach(row=>{
+                    const div = document.createElement('div');
+                    div.className = 'dossier-row';
+                    div.innerHTML = `<span class="k">${row.label}</span><span class="v">${row.value}</span>`;
+                    wrap.appendChild(div);
+                });
+            }
+            function downloadPDF(){
+                if(!window.jspdf || !window.jspdf.jsPDF){ alert('jsPDF loading...'); return; }
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit:'pt', format:'a4' });
+                
+                doc.setFont("courier", "bold");
+                doc.text("==================================================", 40, 40);
+                doc.text(`CYBER TERMINAL REPORT // POWERED BY HARSH MISHRA`, 40, 60);
+                doc.text("==================================================", 40, 80);
+                
+                doc.setFont("courier", "normal");
+                let y = 120;
+                
+                TARGET_DATA.dossier.forEach(item => {
+                    doc.text(`${item.label.padEnd(16, ' ')} : ${item.value}`, 40, y);
+                    y += 22;
+                });
+
+                doc.text("--------------------------------------------------", 40, y + 10);
+                doc.text("STATUS : OFFICIAL DECRYPTED API PAYLOAD", 40, y + 30);
+                doc.save(`dossier-${TARGET_DATA.cleanMobile}.pdf`);
+            }
+            return {
+                downloadPDF,
+                _init: ()=>{ renderStaticFields(); renderDossier(); }
+            };
+        })();
+        window.TraceHUD = TraceHUD;
+
+        function initGlobeTimeline() {
+            TraceHUD._init();
+            
+            function buildOrbit(id, radius, count, duration, dir){
+                const ring = document.getElementById(id);
+                ring.style.animation = `spin ${duration}s linear infinite ${dir === -1 ? 'reverse' : ''}`;
+                for(let i=0;i<count;i++){
+                    const ang = (i/count) * Math.PI * 2;
+                    const d = document.createElement('span');
+                    d.className = 'orbit-digit';
+                    d.textContent = Math.random() > 0.5 ? '1' : '0';
+                    d.style.left = (Math.cos(ang)*radius + radius)+'px';
+                    d.style.top = (Math.sin(ang)*radius + radius)+'px';
+                    ring.appendChild(d);
+                }
+            }
+            buildOrbit('orbitA', 195, 22, 11, 1);
+            buildOrbit('orbitB', 165, 16, 8, -1);
+
+            const tl = gsap.timeline();
+            
+            tl.to('#scene1', {opacity:0, duration:.4}, 1.5);
+            tl.to('#findingBox', {opacity:0, duration:.4}, 1.5);
+            tl.to('#scene2', {opacity:1, duration:.4}, 1.5);
+            tl.to('#indiaGlow', {opacity:1, duration:.5}, 2.5);
+            tl.to('#indiaLabel', {opacity:1, duration:.5}, 2.6);
+            tl.to('#globeWrap', {scale:1.35, duration:1.5, ease:'power2.inOut'}, 2.7);
+            
+            tl.to('#scene2', {opacity:0, duration:.35}, 4.2);
+            tl.to('#scene3', {opacity:1, duration:.35}, 4.2);
+            tl.fromTo('#targetArrow', {y:-60, opacity:0}, {y:0, opacity:1, duration:.5, ease:'bounce.out'}, 4.4);
+            
+            tl.call(()=>{ document.getElementById('countryVal').textContent = TARGET_DATA.country; }, null, 4.6);
+            tl.call(()=>{ document.getElementById('stateVal').textContent = TARGET_DATA.state; }, null, 5.0);
+            tl.call(()=>{ document.getElementById('districtVal').textContent = TARGET_DATA.city; }, null, 5.4);
+            tl.call(()=>{ document.getElementById('cityVal').textContent = TARGET_DATA.city; }, null, 5.8);
+            tl.to('#radarWrap', {scale:1.15, duration:1.0, ease:'power2.inOut'}, 5.5);
+            tl.to('#villageTag', {opacity:1, duration:.4}, 6.2);
+
+            tl.to('#scene3', {opacity:0, duration:.3}, 7.0);
+            tl.to('#scene4', {opacity:1, duration:.3}, 7.0);
+            tl.fromTo('#dossier', {scale:.8, opacity:0}, {scale:1, opacity:1, duration:.45, ease:'back.out(2)'}, 7.1);
+            tl.to('.dossier-row', { opacity:1, x:0, duration:.28, stagger:0.13 }, 7.4);
+        }
+    </script>
+</body>
+</html>
